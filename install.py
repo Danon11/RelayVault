@@ -26,7 +26,7 @@ def install(client, path):
             doc.add("mcp_servers", tomlkit.table())
         group = doc["mcp_servers"]
         entry = dict(command=cmd[0], args=[script,client], tool_timeout_sec=600,
-                     env_vars=["SUBQ_API_KEY","RELAY_SUBQ"])
+                     env_vars=["OPENCODE_API_KEY","RELAY_SUBQ"])
     else:
         doc = json.loads(old or "{}")
         if client == "opencode":
@@ -41,9 +41,12 @@ def install(client, path):
             group = doc.setdefault("mcpServers", {})
             entry = dict(command=cmd[0], args=[script,client])
     if "relayvault" in group:
-        if group["relayvault"] != entry:
+        if client=="codex" and dict(group["relayvault"])==dict(entry,env_vars=["SUBQ_API_KEY","RELAY_SUBQ"]):
+            del group["relayvault"]
+        elif group["relayvault"] != entry:
             raise RuntimeError(f"Existing different relayvault entry in {path}")
-        return
+        else:
+            return
     group["relayvault"] = entry
     data = tomlkit.dumps(doc) if client=="codex" else json.dumps(doc,ensure_ascii=False,indent=2)+"\n"
     path.parent.mkdir(parents=True,exist_ok=True)
