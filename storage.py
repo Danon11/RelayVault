@@ -1,7 +1,7 @@
 import os, re, sqlite3
 from pathlib import Path
 DB = Path(os.getenv("RELAY_DB", Path.home() / ".relayvault" / "memory.sqlite3"))
-SECRET = re.compile(r"oc_sk_|-----BEGIN .*PRIVATE KEY|(?:password|api[_-]?key|token|secret)\s*[:=]|bearer\s+\S+|(?:ghp_|github_pat_|sk-)[\w-]{10,}", re.I)
+SECRET = re.compile(r"user_[A-Za-z0-9_-]{32,}|oc_sk_|-----BEGIN .*PRIVATE KEY|(?:password|api[_-]?key|token|secret)\s*[:=]|bearer\s+\S+|(?:ghp_|github_pat_|sk-)[\w-]{10,}", re.I)
 
 
 def connect(path=None):

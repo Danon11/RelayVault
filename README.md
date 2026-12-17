@@ -1,4 +1,4 @@
-# RelayVault 0.2.0
+# RelayVault 0.2.1
 
 Общая проектная память для Codex, Antigravity и OpenCode через MCP stdio.
 Каждый клиент запускает свой процесс. Процессы на одной машине читают одну базу SQLite.
@@ -72,13 +72,13 @@ Hooks → relayvault. В OpenCode 2.6 проверьте opencode plugin list.
 объект relayvault из ~/.gemini/config/hooks.json и каталог ~/.config/opencode/plugins/relayvault.
 Резервные копии хранятся рядом с изменёнными файлами.
 
-## Savant через OpenCode
+## Savant через Command Code
 
-relay_savant использует subq-savant-1.4-free на https://opencode.ai/inference/openai/v1 .
-Задайте OPENCODE_API_KEY в окружении сервера или сохраните ключ через PowerShell 7 на Windows.
+relay_savant использует subquadratic/subq-savant-1.4 на https://api.commandcode.ai/provider/v1 .
+Задайте COMMANDCODE_API_KEY в окружении сервера или сохраните ключ через PowerShell 7 на Windows.
 
     New-Item -ItemType Directory -Force ~/.relayvault | Out-Null
-    Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content ~/.relayvault/opencode.dpapi -Encoding ascii
+    Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content ~/.relayvault/commandcode.dpapi -Encoding ascii
 
 RELAY_SUBQ=0 отключает шлюз. При HTTP 429 автоматической смены тарифа и повторных запросов нет.
 При наличии ключа передаются только вопрос и выбранные записи с share=true. Все автоматические

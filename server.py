@@ -82,7 +82,7 @@ def relay_status(project: str) -> str:
 def relay_savant(project: str, note_ids: list[int], question: str) -> str:
     """With user permission send selected shareable notes and question to SubQ. May cost money."""
     if not online():
-        return "Disabled. Set RELAY_SUBQ=1 and configure OpenCode in the server environment."
+        return "Disabled. Set RELAY_SUBQ=1 and configure Command Code in the server environment."
     if not note_ids or len(note_ids)>4000 or not question.strip() or SECRET.search(question):
         raise ValueError("Select 1–4000 approved IDs and a question without credentials.")
     parts = []

@@ -50,10 +50,16 @@ with tempfile.TemporaryDirectory() as tmp:
     (root/"runtime.json").write_text(json.dumps([sys.executable,str(Path(life.__file__).resolve())]))
     (root/"check.mjs").write_text("""
 import plugin from './index.mjs';
+let done;
+const finished = new Promise(resolve => { done = resolve; });
+const original = globalThis.setTimeout;
+globalThis.setTimeout = (fn, delay, ...args) => delay === 1800
+  ? original(async () => { await fn(); done(); }, delay)
+  : original(fn, delay, ...args);
 let event={sessionID:'sid',system:[]};
 await plugin.setup({session:{hook:async (_,fn)=>await fn(event)}});
 if(!event.system[0].text.includes('проверено'))throw Error('missing context');
-await new Promise(r=>setTimeout(r,3000));
+const deadline=original(()=>process.exit(2),15000); await finished; clearTimeout(deadline);
 """,encoding="utf-8")
     subprocess.run(["node",str(root/"check.mjs")],check=True,
         env=dict(os.environ,RELAY_DB=str(storage.DB),RELAY_OC_DB=str(life.OC)))

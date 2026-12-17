@@ -30,7 +30,7 @@ async def test():
     assert json.loads(await call("codex","recall",after_id=1))[0]["source"]=="opencode"
     assert server.relay_recall("Other")=="[]"
     assert server.relay_savant("demo",[2],"q").startswith("Disabled")
-    with patch.dict(os.environ,RELAY_SUBQ="1",OPENCODE_API_KEY="test"), patch.object(server.gateway.httpx,"post") as post:
+    with patch.dict(os.environ,RELAY_SUBQ="1",COMMANDCODE_API_KEY="test"), patch.object(server.gateway.httpx,"post") as post:
         try:
             server.relay_savant("demo",[2,1],"q")
             raise AssertionError()
