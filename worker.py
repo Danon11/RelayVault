@@ -29,7 +29,7 @@ def summarize(db):
         return
     now=int(time.time())
     if now<int(brain.get(db,"retry","0")): return
-    item=db.execute("SELECT n.id,n.project,n.body,j.tries FROM notes n JOIN jobs j ON n.id=j.id WHERE n.share=1 AND due<=? ORDER BY due LIMIT 1",(now,)).fetchone()
+    item=db.execute("SELECT n.id,n.project,n.body,j.tries FROM notes n JOIN jobs j ON n.id=j.id WHERE n.share=1 AND j.tries<3 AND due<=? ORDER BY due LIMIT 1",(now,)).fetchone()
     if not item: return
     i,name,body,tries=item
     if brain.paused(db,name) or storage.SECRET.search(body):

@@ -85,7 +85,8 @@ def refresh(*_):
     stopped=brain.get(db,"pause")=="1"
     pause.configure(text="Возобновить" if stopped else "Пауза")
     stats=[db.execute("SELECT count(*) FROM "+t).fetchone()[0] for t in ("notes","cards","jobs","files")]
-    health.configure(text=("Фоновый процесс активен" if live else "Процесс недоступен")+"   /   "+brain.get(db,"encoder","…")+("   /   Пауза" if stopped else "")+"      •      Записей %s    Сводок %s    В очереди %s    Файлов %s"%tuple(stats))
+    held=db.execute("SELECT COUNT(*) FROM jobs WHERE tries>=3").fetchone()[0]
+    health.configure(text=("Фоновый процесс активен" if live else "Процесс недоступен")+"   /   "+brain.get(db,"encoder","…")+("   /   Пауза" if stopped else "")+"      •      Записей %s    Сводок %s    В очереди %s    Файлов %s"%tuple(stats)+(f"    Отложено {held}" if held else ""))
     usage.configure(text="Сводки за сегодня, UTC      %s запросов     %s входных     %s выходных токенов     ≈ $%.5f"%tuple(worker.total(db)))
     events=dict(db.execute("SELECT client,datetime(seen,'unixepoch','localtime') FROM events"))
     clients.configure(text="Последние события      "+"      ".join(c+"  "+events.get(c,"—") for c in ("codex","antigravity","opencode")))
