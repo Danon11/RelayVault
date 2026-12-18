@@ -1,0 +1,157 @@
+[
+  {
+    "name": "relay_save",
+    "description": "Save a checkpoint. Only set share=true with explicit permission for SubQ.",
+    "inputSchema": {
+      "properties": {
+        "project": {
+          "title": "Project",
+          "type": "string"
+        },
+        "body": {
+          "title": "Body",
+          "type": "string"
+        },
+        "share": {
+          "default": false,
+          "title": "Share",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project",
+        "body"
+      ],
+      "title": "relay_saveArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "relay_recall",
+    "description": "Latest notes or full-text matches by word prefix. Use after_id for handoffs.",
+    "inputSchema": {
+      "properties": {
+        "project": {
+          "title": "Project",
+          "type": "string"
+        },
+        "query": {
+          "default": "",
+          "title": "Query",
+          "type": "string"
+        },
+        "after_id": {
+          "default": 0,
+          "title": "After Id",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 10,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "title": "relay_recallArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "relay_read",
+    "description": "Read up to 10000 characters of one note from a zero-based offset.",
+    "inputSchema": {
+      "properties": {
+        "project": {
+          "title": "Project",
+          "type": "string"
+        },
+        "note_id": {
+          "title": "Note Id",
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "note_id"
+      ],
+      "title": "relay_readArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "relay_forget",
+    "description": "Delete one local note and its search entry only on user request.",
+    "inputSchema": {
+      "properties": {
+        "project": {
+          "title": "Project",
+          "type": "string"
+        },
+        "note_id": {
+          "title": "Note Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project",
+        "note_id"
+      ],
+      "title": "relay_forgetArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "relay_status",
+    "description": "Report note counts, client and whether cloud access is configured.",
+    "inputSchema": {
+      "properties": {
+        "project": {
+          "title": "Project",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "title": "relay_statusArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "relay_savant",
+    "description": "With user permission send selected shareable notes and question to SubQ. May cost money.",
+    "inputSchema": {
+      "properties": {
+        "project": {
+          "title": "Project",
+          "type": "string"
+        },
+        "note_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Note Ids",
+          "type": "array"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "note_ids",
+        "question"
+      ],
+      "title": "relay_savantArguments",
+      "type": "object"
+    }
+  }
+]

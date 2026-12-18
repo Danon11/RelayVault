@@ -6,25 +6,50 @@
 
 Start in Codex, switch to Antigravity, then open a fresh OpenCode chat. RelayVault brings recent decisions and relevant earlier answers into the new session automatically. Open the **same project folder** in each client.
 
-**[Download the Windows installer ↓](https://github.com/Danon11/RelayVault/releases/download/v0.3.1/RelayVault-Setup.cmd)**　·　[Release notes](https://github.com/Danon11/RelayVault/releases/tag/v0.3.1)　·　[4M test data](probe-results.jsonl)
+**[Download the Windows installer ↓](https://github.com/Danon11/RelayVault/releases/download/v0.4.0/RelayVault-Setup.exe)**　·　[Release notes](https://github.com/Danon11/RelayVault/releases/tag/v0.4.0)　·　[4M test data](probe-results.jsonl)
 
 > **Privacy** · Installation enables automatic capture of prompts and final answers for your Windows user. The SQLite database is unencrypted. Connected clients can access all projects. With a Command Code key configured, eligible excerpts can leave your computer. Read [Data controls](#data-controls) before installing.
+
+## Which model should I use for 4M tokens?
+
+We recommend **[SubQ Savant 1.4](https://commandcode.ai/models/subq-savant-1-4)** for large collections of project evidence. RelayVault calls `subquadratic/subq-savant-1.4` through Command Code. [SubQ's model guide](https://docs.subq.ai/using-the-api/models/) lists a **4,194,304-token** context window. Leave room for instructions, the question and the response. Each coding agent keeps its own context limit.
+
+| Task | Suggested workflow |
+|---|---|
+| Switch coding agents | Open the same folder and ask “Which test was failing when we stopped?” Local SQLite and MiniLM usually suffice. |
+| Reconstruct an incident | Select sanitized logs and decisions. Ask Savant to build a timeline, separate observations from hypotheses and cite note IDs. |
+| Review a migration | Save approved excerpts of requirements, code and tests. Ask “Which requirements did the port miss? Cite the evidence by ID.” |
+| Compare document revisions | Ask for conflicting rules, the earlier and later wording, and the supporting note IDs. |
+
+For a large review, save approved excerpts with `relay_save` and `share=true`, look up IDs with `relay_recall`, then pass the selection to `relay_savant`. Example arguments for existing notes:
+
+~~~json
+{"project":"atlas","note_ids":[12,18,24],"question":"Build a timeline. Cite a note ID for each finding."}
+~~~
+
+Limits are 100,000 characters per manual note, 4,000 IDs per request and roughly 15 MB of text before serialization. Token counts depend on the material. The indexer keeps source files local. Routine summaries use up to four eligible notes.
+
+## Rust performance
+
+On one Windows PC, median `SessionStart` latency fell from **167.5 ms to 25.1 ms** (about **6.7× faster**). Each implementation ran in a fresh process against the same SQLite database of 1,000 synthetic Russian notes, with two warm-ups and 20 timed runs each. This measures startup and retrieval. Cloud inference time was excluded.
+
+Rust powers the MCP server, hooks, search, worker, dashboard server and installer. OpenCode uses a small JavaScript adapter and the browser renders HTML and JavaScript. No Python runtime is required.
 
 ## A handoff in three chats
 
 ![Gemini named a rover. Two new sessions recovered the exact name.](docs/demo-en.svg)
 
-This diagram condenses a real test. Gemini invented **Sirocco Alembic 6391**. Fresh Codex and OpenCode sessions reproduced it exactly. Neither question contained the answer or requested a memory lookup. In a separate control project, OpenCode answered **UNKNOWN** when asked for a label from the first project.
+**Version 0.3 demo.** This diagram condenses a real test. Gemini invented **Sirocco Alembic 6391**. Fresh Codex and OpenCode sessions reproduced it exactly. Neither question contained the answer or requested a memory lookup. In a separate control project, OpenCode answered **UNKNOWN** when asked for a label from the first project.
 
 **Try it yourself.** Ask one client to invent a unique release name. Wait for the turn to finish, then open the same folder in another client and ask “What did we call the release?” Check the original and the summary in the dashboard.
 
 ## Install on Windows
 
-1. Download [RelayVault-Setup.cmd](https://github.com/Danon11/RelayVault/releases/download/v0.3.1/RelayVault-Setup.cmd) and double-click it. The unsigned installer uses the current Windows account, downloads uv if needed, prepares Python 3.11, installs dependencies and verifies the multilingual MiniLM model. Internet access is required. If the model download fails, text search stays available. Run setup again to retry.
+1. Download [RelayVault-Setup.exe](https://github.com/Danon11/RelayVault/releases/download/v0.4.0/RelayVault-Setup.exe) and double-click it. The unsigned Windows x64 installer bundles ONNX Runtime and downloads MiniLM with checksum verification. If the download fails, text search stays available.
 2. Restart your clients. In Codex, review the three RelayVault commands under **/hooks** and approve them if you trust them. In Antigravity, check **Customizations → Hooks**. OpenCode 2.6 loads the local plugin.
 3. Open **RelayVault** from Start. Look for each client’s last event after its first turn. Windows starts the worker at sign-in.
 
-The installer registers all three clients, writes backups beside modified configs and installs under `%LOCALAPPDATA%\Programs\RelayVault`. Existing registrations pointing elsewhere stop installation to avoid replacing a working setup. For an existing source checkout, update it in place. [Inspect the installer](packaging/setup.template) · [Build script](packaging/build.py)
+Setup replaces RelayVault registrations in all three clients, writes backups alongside changed configs and reuses the 0.3 database. [Installer source](src/install.rs) · `%LOCALAPPDATA%\Programs\RelayVault\0.4.0`
 
 ## How recall works
 
@@ -37,7 +62,7 @@ The installer registers all three clients, writes backups beside modified config
 
 ## A 4.1 million token retrieval test
 
-One request per row. Three random markers were placed at the beginning, middle and end of repetitive synthetic text. The model returned them in order at every size.
+**Version 0.3 measurements.** One request per row. Three random markers were placed at the beginning, middle and end of repetitive synthetic text. The model returned them in order at every size.
 
 | Input tokens reported by API | Time | In order |
 |---:|---:|:---:|
@@ -46,7 +71,9 @@ One request per row. Three random markers were placed at the beginning, middle a
 | 1,048,716 | 25.7 s | 3/3 |
 | **4,100,143** | **119.6 s** | **3/3** |
 
-This measures marker retrieval through Command Code. It does not measure reasoning over a full codebase or enlarge the host agent’s context. Normal handoffs use short excerpts. [Raw results](probe-results.jsonl) · [Probe source](probe.py)
+This measures marker retrieval through Command Code. It does not measure reasoning over a full codebase or enlarge the host agent’s context. Normal handoffs use short excerpts. [Raw results](probe-results.jsonl) · [Probe source](src/worker.rs)
+
+A separate Rust 0.4 run retrieved all three markers in order at 8,281 input tokens in 4.29 s. Running `relayvault.exe probe 4100000` makes four billable requests of increasing size.
 
 ## Data controls
 
@@ -63,15 +90,16 @@ New-Item -ItemType Directory -Force ~/.relayvault | Out-Null
 Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content ~/.relayvault/commandcode.dpapi -Encoding ascii
 ~~~
 
-From a source checkout with Python 3.11 and Node.js for the plugin test:
+Build on Windows x64 with stable Rust (edition 2024) and MSVC build tools. For the self-contained installer, point `ORT_ROOT` at the unpacked onnxruntime 1.32.0 Windows x64 wheel's `onnxruntime` folder containing `capi/onnxruntime.dll`, `LICENSE` and `ThirdPartyNotices.txt`.
 
 ~~~powershell
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe test_bridge.py
-.venv\Scripts\python.exe test_auto.py
-.venv\Scripts\python.exe test_v3.py
+cargo test --release --locked
+cargo build --release --locked
+$env:ORT_ROOT = 'C:\build\onnxruntime'
+.\packaging\build.ps1
 ~~~
+
+Set `RELAY_SUBQ=0` for the worker and clients to disable cloud requests. Automatic capture marks eligible text as shareable. Review earlier notes before adding credentials. Manual saves default to private.
 
 To remove, close clients, stop the RelayVault worker, remove its Startup and Start menu shortcuts, the relayvault MCP registrations, RelayVault entries in Codex and Antigravity hooks.json, and the OpenCode plugins/relayvault directory. Remove the app folder only after checking the paths. The user database and key remain separate.
 

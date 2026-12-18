@@ -1,9 +1,9 @@
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-const [python, script] = JSON.parse(readFileSync(new URL("./runtime.json", import.meta.url), "utf8"));
+const [binary, mode] = JSON.parse(readFileSync(new URL("./runtime.json", import.meta.url), "utf8"));
 function invoke(data) {
   return new Promise(resolve => {
-    const proc = spawn(python, [script, "opencode"], {windowsHide:true, timeout:3500});
+    const proc = spawn(binary, [mode, "opencode"], {windowsHide:true, timeout:3500});
     let buf = "";
     proc.stdout.on("data", chunk => buf += chunk);
     proc.stderr.resume();
