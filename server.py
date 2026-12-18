@@ -9,6 +9,7 @@ from mcp.server.fastmcp import FastMCP
 
 import gateway
 import storage
+import brain
 from storage import SECRET, scope
 
 app = FastMCP("RelayVault", instructions=(
@@ -75,7 +76,12 @@ def relay_status(project: str) -> str:
     """Report note counts, client and whether cloud access is configured."""
     with closing(connect()) as db:
         n, shared = db.execute("SELECT count(*),coalesce(sum(share),0) FROM notes WHERE project=?", (scope(project),)).fetchone()
-        return json.dumps(dict(client=SOURCE, notes=n, shareable=shared, subq_enabled=online()))
+        import time
+        brain.init(db)
+        return json.dumps(dict(client=SOURCE, notes=n, shareable=shared, subq_enabled=online(),
+            version="0.3.0", worker_live=time.time()-float(brain.get(db,"heartbeat","0"))<6,
+            encoder=brain.get(db,"encoder"),paused=brain.get(db,"pause")=="1",
+            cards=db.execute("SELECT count(*) FROM cards WHERE project=?",(scope(project),)).fetchone()[0]))
 
 
 @app.tool()

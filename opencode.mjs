@@ -40,7 +40,7 @@ export default {
       }
       schedule(1800);
       const {text} = await invoke({sessionID,read:true});
-      if (text && !event.system.some(p => p.text?.includes("[RelayVault 0.2]")))
+      if (text && !event.system.some(p => p.text?.includes("[RelayVault")))
         event.system.push({type:"text",text});
     });
   }
