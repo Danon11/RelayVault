@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
     transcript=root/".gemini/antigravity/brain/s2/.system_generated/logs/transcript.jsonl"
     transcript.parent.mkdir(parents=True)
     transcript.write_text(json.dumps(dict(type="PLANNER_RESPONSE",content="проверено")),"utf-8")
-    ag("Stop",lastUserInput="oc_sk_fake",transcriptPath=str(transcript))
+    ag("Stop",lastUserInput="oc_sk_fake",transcriptPath=str(transcript.with_name("transcript_full.jsonl")))
     text=str(codex("SessionStart"))
     assert "проверено" in text and "oc_sk_" not in text
     assert not life.handle("codex",dict(common,cwd=str(root/"elsewhere"),hook_event_name="SessionStart"))

@@ -93,13 +93,15 @@ def recall(db,name,query=""):
     for i in ids:
         r=db.execute("SELECT n.id,n.created,n.source,n.body,c.summary FROM notes n LEFT JOIN cards c ON n.id=c.id WHERE n.id=? AND n.project=?",(i,name)).fetchone()
         if not r: continue
-        body=r[4] or r[3]
-        data.append([i,r[1],r[2],"Savant" if r[4] else "local",body if len(body)<1100 else body[:540]+" … "+body[-540:]])
+        raw=r[3]
+        excerpt=raw if len(raw)<900 else raw[:440]+" … "+raw[-440:]
+        data.append(dict(id=i,utc=r[1],client=r[2],original=excerpt,
+                         Savant=r[4][:900] if r[4] else None))
     changed=[list(r) for r in db.execute("SELECT path,modified FROM files WHERE project=? AND modified>0 ORDER BY modified DESC LIMIT 5",(name,))]
     stale=[]
     for note in data:
-        if db.execute("SELECT 1 FROM files WHERE project=? AND modified>unixepoch(?) LIMIT 1",(name,note[1])).fetchone():
-            stale.append(note[0])
+        if db.execute("SELECT 1 FROM files WHERE project=? AND modified>unixepoch(?) LIMIT 1",(name,note['utc'])).fetchone():
+            stale.append(note['id'])
     if terms:
         for term in terms[:3]:
             for path,modified in db.execute("SELECT path,modified FROM files WHERE project=? AND (path LIKE ? OR symbols LIKE ?) LIMIT 3",(name,"%"+term+"%","%"+term+"%")):

@@ -8,7 +8,7 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-import storage, brain, time
+import storage, brain, time, subprocess
 
 HOME = Path.home()
 OC = Path(os.getenv("RELAY_OC_DB", HOME / ".local/share/opencode/opencode.db"))
@@ -51,7 +51,22 @@ recall=brain.recall
 
 
 def antigravity_reply(data):
-    path = Path(data.get("transcriptPath","")).resolve()
+    sid=data.get("conversationId","")
+    raw=data.get("transcriptPath") or ""
+    if raw.startswith("file:"):
+        from urllib.parse import urlparse
+        from urllib.request import url2pathname
+        raw=url2pathname(urlparse(raw).path)
+    path=Path(raw).expanduser().resolve()
+    if path.name=="transcript_full.jsonl":
+        # Desktop exposes the full internal log. Read only the public conversation.
+        path=path.with_name("transcript.jsonl").resolve()
+    if not path.is_file() and re.fullmatch(r"[a-fA-F0-9-]{36}",sid):
+        for d in ("antigravity","antigravity-ide","antigravity-cli"):
+            candidate=HOME/".gemini"/d/"brain"/sid/".system_generated/logs/transcript.jsonl"
+            if candidate.is_file():
+                path=candidate.resolve()
+                break
     if path.name!="transcript.jsonl" or not any(path.is_relative_to(HOME/".gemini"/d/"brain") for d in ("antigravity","antigravity-ide","antigravity-cli")) or not path.is_file():
         return ""
     with path.open("rb") as f:
@@ -136,13 +151,28 @@ def handle(client,data):
             if client=="codex":
                 save(db,name,client,[sid,data.get("turn_id")],"",data.get("last_assistant_message"))
             else:
-                save(db,name,client,sid,data.get("lastUserInput"),antigravity_reply(data))
+                reply=antigravity_reply(data)
+                if not reply and not data.get("_retry") and __name__=="__main__":
+                    # Some desktop builds flush the final text only after Stop returns.
+                    payload={k:data[k] for k in ("cwd","workspacePaths","conversationId","lastUserInput","transcriptPath","hookEventName") if k in data}
+                    payload["_retry"]=True
+                    child=subprocess.Popen([sys.executable,__file__,"antigravity","late"],stdin=subprocess.PIPE,
+                        stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                    child.stdin.write(json.dumps(payload).encode())
+                    child.stdin.close()
+                    return {}
+                save(db,name,client,sid,data.get("lastUserInput"),reply)
     return {}
 
 
 if __name__=="__main__":
     try:
-        result=handle(sys.argv[1],json.loads(sys.stdin.buffer.read().decode("utf-8-sig")))
+        data=json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
+        if sys.argv[2:]==["late"]:
+            for delay in (.4,1,2,4,6):
+                time.sleep(delay)
+                if antigravity_reply(data): break
+        result=handle(sys.argv[1],data)
     except Exception as exc:
         print("RelayVault: "+type(exc).__name__,file=sys.stderr)
         result={}

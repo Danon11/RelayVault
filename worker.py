@@ -37,19 +37,20 @@ def summarize(db):
         return
     rows=db.execute("SELECT id,body FROM notes WHERE project=? AND share=1 AND id<=? ORDER BY id DESC LIMIT 4",(name,i)).fetchall()
     notes=json.dumps([[r[0],r[1][:4500]] for r in rows if not storage.SECRET.search(r[1])],ensure_ascii=False)
-    estimate=(len(notes.encode())+1800)*1e-7+1536*5e-7
+    max_out=1536 if not tries else 4096
+    estimate=(len(notes.encode())+1800)*1e-7+max_out*5e-7
     if total(db)[3]+estimate>float(brain.get(db,"limit","0.25")): return
     with db:
         call=db.execute("INSERT INTO calls VALUES(NULL,?,'pending',0,0,?)",(now,estimate)).lastrowid
     retry=120
     try:
         r=httpx.post(gateway.URL,trust_env=False,timeout=90,headers={"Authorization":"Bearer "+gateway.credential()},
-            json=dict(model=gateway.MODEL,max_tokens=1536,messages=[dict(role="system",content=PROMPT),dict(role="user",content=notes)]))
+            json=dict(model=gateway.MODEL,max_tokens=max_out,messages=[dict(role="system",content=PROMPT),dict(role="user",content=notes)]))
         if not r.is_success:
             if r.status_code==429 and r.headers.get("retry-after","").isdigit(): retry=max(retry,int(r.headers["retry-after"]))
             raise RuntimeError("HTTP "+str(r.status_code))
         data=r.json()
-        summary=data["choices"][0]["message"]["content"].strip()
+        summary=(data["choices"][0]["message"].get("content") or "").strip()
         if not summary or storage.SECRET.search(summary): raise ValueError()
         usage=data.get("usage") or {}
         a,b=usage.get("prompt_tokens",0),usage.get("completion_tokens",0)
@@ -63,7 +64,8 @@ def summarize(db):
         status=str(exc) if isinstance(exc,RuntimeError) and str(exc).startswith("HTTP ") else type(exc).__name__
         with db:
             db.execute("UPDATE calls SET status=? WHERE id=?",(status,call))
-            brain.put(db,"retry",int(time.time())+retry)
+            if status in {"HTTP 429","HTTP 401","HTTP 403"} or isinstance(exc,httpx.TransportError):
+                brain.put(db,"retry",int(time.time())+retry)
             db.execute("UPDATE jobs SET tries=tries+1,due=? WHERE id=?",(int(time.time())+max(retry,min(86400,120*2**min(tries,9))),i))
 
 

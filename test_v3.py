@@ -58,9 +58,14 @@ with tempfile.TemporaryDirectory() as tmp:
                 post.assert_not_called()
                 with db: brain.put(db,'limit','0.25')
                 post.return_value.is_success=True
-                post.return_value.json.return_value={'choices':[{'message':{'content':'RV720'}}],'usage':{'prompt_tokens':200,'completion_tokens':20}}
+                post.return_value.json.return_value={"choices":[{"message":{"content":None}}]}
                 worker.summarize(db)
-                assert 'Savant' in str(event("SessionStart"))
+                assert brain.get(db,"retry","0")=="0"
+                with db: db.execute("UPDATE jobs SET due=0")
+                post.return_value.json.return_value={'choices' :[{'message':{'content':'Short summary'}}],'usage':{'prompt_tokens':200,'completion_tokens':20}}
+                worker.summarize(db)
+                restored=str(event("SessionStart"))
+                assert "Short summary" in restored and "RV720" in restored
                 with db: db.execute("DELETE FROM notes")
                 assert not db.execute("SELECT COUNT(*) FROM cards").fetchone()[0]
                 event("Stop",last_assistant_message="oc_sk_hidden")
