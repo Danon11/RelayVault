@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 244" width="1080" height="244" role="img" aria-label="RelayVault • Codex / Antigravity / OpenCode">
+<defs>
+<linearGradient id="bg" x2="1" y2=".6"><stop stop-color="#081720"/><stop offset="1" stop-color="#112f39"/></linearGradient>
+<linearGradient id="ink" x2=".8" y2="1"><stop stop-color="#c1ffda"/><stop offset="1" stop-color="#41dacc"/></linearGradient>
+<pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#6ba6ad" opacity=".23"/></pattern>
+</defs>
+<rect width="1080" height="244" rx="22" fill="url(#bg)"/>
+<rect width="1080" height="244" rx="22" fill="url(#grid)"/>
+<g fill="none" stroke="url(#ink)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" transform="translate(52 46)">
+<path d="M75 5 139 42V111L75 148 11 111V42Z"/>
+<path d="M38 104V46H85C114 46 114 83 85 83H67L96 113"/>
+</g>
+<circle cx="90" cy="150" r="8" fill="#fff"/><circle cx="148" cy="159" r="8" fill="#fff"/>
+<g font-family="Segoe UI,Arial,sans-serif"><text x="231" y="134" font-size="87" font-weight="700" letter-spacing="-4" fill="#f3fbfa">Relay<tspan fill="#77ebcf">Vault</tspan></text>
+<text x="237" y="178" font-size="20" letter-spacing="2" fill="#b3d2d7">Codex   /   Antigravity   /   OpenCode</text></g>
+<g fill="none" stroke-width="2.5"><path d="M785 55H842Q863 55 875 77L921 164Q935 189 952 189H1026" stroke="#77ebcf"/><path d="M785 189H842Q863 189 875 167L921 80Q935 55 952 55H1026" stroke="#98b9ff"/><path d="M785 122H1026" stroke="#f7c37a"/></g>
+<g fill="#102630" stroke-width="4"><circle cx="785" cy="55" r="7" stroke="#77ebcf"/><circle cx="785" cy="122" r="7" stroke="#f7c37a"/><circle cx="785" cy="189" r="7" stroke="#98b9ff"/><circle cx="1026" cy="55" r="7" stroke="#98b9ff"/><circle cx="1026" cy="122" r="7" stroke="#f7c37a"/><circle cx="1026" cy="189" r="7" stroke="#77ebcf"/><circle cx="898" cy="122" r="18" stroke="#e9fff7"/></g><circle cx="898" cy="122" r="7" fill="#77ebcf"/>
+</svg>

@@ -79,7 +79,7 @@ def relay_status(project: str) -> str:
         import time
         brain.init(db)
         return json.dumps(dict(client=SOURCE, notes=n, shareable=shared, subq_enabled=online(),
-            version="0.3.0", worker_live=time.time()-float(brain.get(db,"heartbeat","0"))<6,
+            version="0.3.1", worker_live=time.time()-float(brain.get(db,"heartbeat","0"))<6,
             encoder=brain.get(db,"encoder"),paused=brain.get(db,"pause")=="1",
             cards=db.execute("SELECT count(*) FROM cards WHERE project=?",(scope(project),)).fetchone()[0]))
 

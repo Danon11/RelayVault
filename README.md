@@ -1,91 +1,80 @@
-# RelayVault 0.3.0
+![RelayVault](docs/relayvault.svg)
 
-Общая проектная память для Codex, Antigravity и OpenCode 2.6 на Windows.
-При завершении ответа локальный обработчик сохраняет запись в SQLite. Фоновый процесс
-создаёт короткую сводку через Command Code / SubQ Savant 1.4. При восстановлении
-агент получает готовую сводку либо выдержку из оригинала. Новый облачный запрос
-при каждом открытии чата не требуется.
+<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a>　 /　 <a href="LICENSE">MIT</a>　 /　 Windows x64</p>
 
-## Установка
+# One project memory for three coding agents
 
-Windows, Python 3.11 с Tk, PowerShell 7, Git и Node.js. Используйте постоянный путь.
-Из папки проекта выполните в PowerShell
+Start in Codex, switch to Antigravity, then open a fresh OpenCode chat. RelayVault brings recent decisions and relevant earlier answers into the new session automatically. Open the **same project folder** in each client.
 
-    python -m venv .venv
-    .venv\Scripts\python.exe -m pip install -r requirements.txt
-    .venv\Scripts\python.exe encoder_setup.py
-    .venv\Scripts\python.exe install.py
-    New-Item -ItemType Directory -Force ~/.relayvault | Out-Null
-    Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content ~/.relayvault/commandcode.dpapi -Encoding ascii
-    .\start_windows.ps1
+**[Download the Windows installer ↓](https://github.com/Danon11/RelayVault/releases/download/v0.3.1/RelayVault-Setup.cmd)**　·　[Release notes](https://github.com/Danon11/RelayVault/releases/tag/v0.3.1)　·　[4M test data](probe-results.jsonl)
 
-При обновлении с 0.2.1 пропустите ввод уже сохранённого ключа. Альтернативный источник
-ключа — COMMANDCODE_API_KEY. Установщик сохраняет резервные копии изменяемых конфигов.
-Обновите приложения. В Codex проверьте /hooks и подтвердите доверие трём командам
-lifecycle.py codex после просмотра кода. В Antigravity проверьте Customizations → Hooks.
-В OpenCode используйте opencode plugin list и opencode mcp list в обычном режиме.
+> **Privacy** · Installation enables automatic capture of prompts and final answers for your Windows user. The SQLite database is unencrypted. Connected clients can access all projects. With a Command Code key configured, eligible excerpts can leave your computer. Read [Data controls](#data-controls) before installing.
 
-## Панель и управление
+## A handoff in three chats
 
-Откройте RelayVault из меню Пуск или RelayVault.cmd. Вкладки показывают записи, символы
-исходников и вызовы автоматических сводок. Выберите запись для просмотра оригинала.
-Вверху видно время последнего события каждого клиента. Прочерк означает отсутствие событий.
-Пауза останавливает новые автоматические записи, восстановление и запуск сводок.
-Запрос в полёте может завершиться. Файл .relayvault-off в корне проекта исключает
-проект из автоматической обработки. Старые данные не удаляются. Для удаления записи
-используйте relay_forget с её номером и полным путём проекта. При удалении сбрасываются
-сводки проекта, поскольку они могут ссылаться на эту запись.
+![Gemini named a rover. Two new sessions recovered the exact name.](docs/demo-en.svg)
 
-## Как используется информация
+This diagram condenses a real test. Gemini invented **Sirocco Alembic 6391**. Fresh Codex and OpenCode sessions reproduced it exactly. Neither question contained the answer or requested a memory lookup. In a separate control project, OpenCode answered **UNKNOWN** when asked for a label from the first project.
 
-- Codex получает память через SessionStart и UserPromptSubmit, сохраняет запрос и Stop отдельно.
-- Antigravity получает память при SessionStart, при Stop сохраняются lastUserInput и последний
-  PLANNER_RESPONSE из конца журнала. Журналы подагентов не импортируются целиком.
-- OpenCode использует context и опрос завершения до часа. Чтение только из
-  ~/.local/share/opencode/opencode.db по схеме session_v2, session_message, session_part.
-  Закрытие клиента до обработки события может прервать сохранение.
-- Область памяти задаётся корнем Git либо рабочей папкой. Для временных чатов
-  Documents/Codex/ГГГГ-ММ-ДД/ автоматическое сопоставление требует явного уникального
-  имени известной папки от пяти символов. При совпадениях область остаётся отдельной.
-- Индексируются имена функций, классов, пути и хеши до 3000 файлов размером до 512 КБ
-  для каждого из 24 проектов. В Git учитываются отслеживаемые файлы. Интервал около 90 с.
-  Изменения отмечаются по времени. Это подсказка о возможном устаревании, без проверки логики кода.
-- Локальная модель Xenova/paraphrase-multilingual-MiniLM-L12-v2 через ONNX, 384 измерения,
-  до 128 токенов на представление. Поиск комбинирует векторы, префиксы FTS5 и свежие записи.
-  При недоступности фонового процесса остаётся локальная выдача. В контекст возвращается
-  до шести выдержек. Исходные сообщения обрезаются до 5000 символов на каждую сторону.
-- В отличие от версии 0.2 новые автоматические записи при прохождении фильтра помечаются
-  share=1. После ответа до четырёх последних разрешённых записей этого проекта
-  (до 4500 символов каждая) могут отправляться через https://api.commandcode.ai/provider/v1/
-  в subquadratic/subq-savant-1.4. Ручные записи relay_save по умолчанию закрыты.
-  Старая история не импортируется. Исходники из индекса автоматически не отправляются.
-  Текст кода из диалога может попасть в сводку. Фильтр секретов неполон. База
-  ~/.relayvault/memory.sqlite3 не зашифрована. Все подключённые клиенты имеют общий доступ.
-- Лимит сводок по умолчанию $0.25 за сутки UTC. Ноль оставляет задания в очереди.
-  Используются оценки по $0.10 и $0.50 за миллион входных и выходных токенов. На ошибке
-  сохраняется резерв, при 429 действует пауза. Это не лимит счёта провайдера.
-  Ручные relay_savant и probe.py учитываются отдельно от панели и лимита.
-  RELAY_SUBQ=0 в окружении фонового процесса отключает облачную обработку.
+**Try it yourself.** Ask one client to invent a unique release name. Wait for the turn to finish, then open the same folder in another client and ask “What did we call the release?” Check the original and the summary in the dashboard.
 
-## Проверки
+## Install on Windows
 
-    .venv\Scripts\python.exe test_bridge.py
-    .venv\Scripts\python.exe test_auto.py
-    .venv\Scripts\python.exe test_v3.py
+1. Download [RelayVault-Setup.cmd](https://github.com/Danon11/RelayVault/releases/download/v0.3.1/RelayVault-Setup.cmd) and double-click it. The unsigned installer uses the current Windows account, downloads uv if needed, prepares Python 3.11, installs dependencies and verifies the multilingual MiniLM model. Internet access is required. If the model download fails, text search stays available. Run setup again to retry.
+2. Restart your clients. In Codex, review the three RelayVault commands under **/hooks** and approve them if you trust them. In Antigravity, check **Customizations → Hooks**. OpenCode 2.6 loads the local plugin.
+3. Open **RelayVault** from Start. Look for each client’s last event after its first turn. Windows starts the worker at sign-in.
 
-Платные проверки по инициативе владельца
+The installer registers all three clients, writes backups beside modified configs and installs under `%LOCALAPPDATA%\Programs\RelayVault`. Existing registrations pointing elsewhere stop installation to avoid replacing a working setup. For an existing source checkout, update it in place. [Inspect the installer](packaging/setup.template) · [Build script](packaging/build.py)
 
-    .venv\Scripts\python.exe test_v3.py --live
-    .venv\Scripts\python.exe probe.py --live-up-to 4100000
+## How recall works
 
-В probe-results.jsonl сохранены результаты теста с тремя маркерами в повторяющемся
-тексте. Самый большой запрос содержал 4 100 143 входных токена. Это проверка пропускной
-способности и извлечения маркеров. Реальные задачи могут давать другие результаты.
+| Stage | What happens |
+|---|---|
+| Capture | Hooks and the OpenCode plugin save up to 5,000 characters per side, scoped to the Git root or working folder. |
+| Search | SQLite FTS5, local 384-dimensional MiniLM vectors and recency select up to six excerpts. |
+| Restore | The next session receives original excerpts together with available summaries. Source file changes flag potentially stale notes. |
+| Summarize | An optional background request to SubQ Savant 1.4 via Command Code condenses up to four eligible notes. A failed summary leaves the local text accessible. |
 
-## Отключение
+## A 4.1 million token retrieval test
 
-Уберите RelayVault Worker.lnk из папки автозагрузки Windows, RelayVault.lnk из меню Пуск
-и завершите процесс pythonw.exe с аргументом worker.py из этой папки. Удалите только
-записи relayvault из конфигов MCP клиентов, команды lifecycle.py codex из ~/.codex/hooks.json,
-объект relayvault из ~/.gemini/config/hooks.json и плагин ~/.config/opencode/plugins/relayvault.
-База, модель и ключ останутся в ~/.relayvault. Удаляйте их отдельно только после резервирования.
+One request per row. Three random markers were placed at the beginning, middle and end of repetitive synthetic text. The model returned them in order at every size.
+
+| Input tokens reported by API | Time | In order |
+|---:|---:|:---:|
+| 8,333 | 8.9 s | 3/3 |
+| 131,211 | 8.2 s | 3/3 |
+| 1,048,716 | 25.7 s | 3/3 |
+| **4,100,143** | **119.6 s** | **3/3** |
+
+This measures marker retrieval through Command Code. It does not measure reasoning over a full codebase or enlarge the host agent’s context. Normal handoffs use short excerpts. [Raw results](probe-results.jsonl) · [Probe source](probe.py)
+
+## Data controls
+
+- Local search works without a key. To enable paid summaries, set `COMMANDCODE_API_KEY` for the worker or use PowerShell 7 and the DPAPI setup below. The default **$0.25/day UTC** estimate covers automatic summaries only. Manual calls and the probe are separate. A zero limit leaves jobs queued.
+- Put `.relayvault-off` in the project root to skip automatic processing. Pause from the dashboard. Existing notes remain in `~/.relayvault/memory.sqlite3`. Secret filtering is imperfect. Recalled excerpts enter the receiving client’s model context.
+- Git indexing covers tracked source files. Paths, hashes and symbol names stay in the local index. Text pasted into chat can appear in summaries. The MIT license covers RelayVault code. [MiniLM model](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) and third-party packages retain their own terms.
+
+<details><summary>Optional cloud setup, developer checks and removal</summary>
+
+Run in PowerShell 7, then restart the worker. Never paste a key into an issue.
+
+~~~powershell
+New-Item -ItemType Directory -Force ~/.relayvault | Out-Null
+Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content ~/.relayvault/commandcode.dpapi -Encoding ascii
+~~~
+
+From a source checkout with Python 3.11 and Node.js for the plugin test:
+
+~~~powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe test_bridge.py
+.venv\Scripts\python.exe test_auto.py
+.venv\Scripts\python.exe test_v3.py
+~~~
+
+To remove, close clients, stop the RelayVault worker, remove its Startup and Start menu shortcuts, the relayvault MCP registrations, RelayVault entries in Codex and Antigravity hooks.json, and the OpenCode plugins/relayvault directory. Remove the app folder only after checking the paths. The user database and key remain separate.
+
+</details>
+
+[MIT License](LICENSE) · [Report a bug](https://github.com/Danon11/RelayVault/issues)

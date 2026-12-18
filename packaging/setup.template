@@ -1,0 +1,50 @@
+@echo off
+setlocal
+set "RV_SELF=%~f0"
+set "RV_HOME=%LOCALAPPDATA%\Programs\RelayVault"
+if /I "%~1"=="--smoke" set "RV_HOME=%TEMP%\RelayVault QA %RANDOM%-%RANDOM%"
+if /I "%~1"=="--smoke" set "USERPROFILE=%RV_HOME%\Test User"
+if /I "%~1"=="--smoke" set "CODEX_HOME=%USERPROFILE%\.codex"
+if /I "%~1"=="--smoke" set "RELAY_DB=%USERPROFILE%\.relayvault\memory.sqlite3"
+if /I "%~1"=="--smoke" set "RELAY_SUBQ=0"
+echo RelayVault 0.3.1  -  Windows x64
+echo Installing to %RV_HOME%
+if not exist "%RV_HOME%" mkdir "%RV_HOME%" || goto fail
+cd /d "%RV_HOME%" || goto fail
+echo [1/4] Extracting application
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $p=([IO.File]::ReadAllText($env:RV_SELF) -split '::PAYLOAD::\r?\n')[-1]; [IO.File]::WriteAllBytes('app.zip',[Convert]::FromBase64String($p)); Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[IO.Compression.ZipFile]::OpenRead((Resolve-Path app.zip).Path); try {foreach($e in $z.Entries){[IO.Compression.ZipFileExtensions]::ExtractToFile($e,(Join-Path $env:RV_HOME $e.Name),$true)}} finally {$z.Dispose()}" || goto fail
+set "UV=uv.exe"
+where uv.exe >nul 2>nul
+if errorlevel 1 (
+  powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing 'https://files.pythonhosted.org/packages/7c/9d/714523188aea3054644d8e69ae8089aac70325a3cee2d3d05509d4f23398/uv-0.13.6-py3-none-win_amd64.whl' -OutFile uv.zip; if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes('uv.zip'))).Replace('-','') -ne '7c9bc35ccb65932d8dc10a0669f9c805eaa3c9827ce18ecbecb1bd67944b2cdf'){throw 'Invalid uv checksum'}; Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[IO.Compression.ZipFile]::OpenRead((Resolve-Path uv.zip).Path);try {[IO.Compression.ZipFileExtensions]::ExtractToFile(($z.Entries | Where-Object Name -eq uv.exe | Select-Object -First 1),(Join-Path $env:RV_HOME uv.exe),$true)} finally {$z.Dispose()}" || goto fail
+  set "UV=.\uv.exe"
+)
+echo [2/4] Preparing Python and dependencies
+if not exist .venv\Scripts\python.exe "%UV%" venv --python 3.11 .venv || goto fail
+set "PY=.venv\Scripts\python.exe"
+"%UV%" pip install --python "%PY%" -r requirements.txt || goto fail
+echo [3/4] Downloading multilingual search model
+"%PY%" encoder_setup.py || goto offline
+"%PY%" -c "import tkinter,mcp,brain; assert brain.Encoder().encode('test').shape==(384,)" || goto offline
+goto register
+:offline
+echo MiniLM unavailable. Using local text search. Re-run setup to retry.
+:register
+echo [4/4] Registering clients
+"%PY%" install.py || goto fail
+"%PY%" setup_auto.py || goto fail
+if /I "%~1"=="--smoke" (
+  "%PY%" -c "import install,dashboard; assert all(p.exists() for p in install.targets.values());dashboard.root.withdraw();dashboard.root.update();dashboard.root.destroy()" || goto fail
+  echo PASS isolated install
+  exit /b 0
+)
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $ws=New-Object -ComObject WScript.Shell; foreach($pair in @('Startup|RelayVault Worker|worker.py','Programs|RelayVault|dashboard.py')){$a=$pair.Split('|');$l=$ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath($a[0])) ($a[1]+'.lnk')));$l.TargetPath=(Resolve-Path .venv\Scripts\pythonw.exe).Path;$l.WorkingDirectory=$env:RV_HOME;$l.Arguments=[char]34+(Resolve-Path $a[2]).Path+[char]34;$l.Save()}" || goto fail
+start "" ".venv\Scripts\pythonw.exe" "%RV_HOME%\worker.py"
+start "" ".venv\Scripts\pythonw.exe" "%RV_HOME%\dashboard.py"
+echo Done. Restart clients and review /hooks in Codex.
+exit /b 0
+:fail
+echo Setup failed. Check the first error above.
+if /I not "%~1"=="--smoke" pause
+exit /b 1
+::PAYLOAD::
